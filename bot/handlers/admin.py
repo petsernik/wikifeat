@@ -4,8 +4,8 @@ import os
 import subprocess
 import sys
 
-from telegram import Update
-from telegram.ext import ContextTypes
+from telegram import Message, Update
+from telegram.ext import Application, ContextTypes
 
 from bot.handlers.registry import command
 from constants import DIR_PATH, OWNER_ID
@@ -78,10 +78,29 @@ async def pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await message.reply_text(f"Ошибка на этапе {stage}.\n{exc}")
                 return
 
-        app.bot_data["restart_requested"] = True
-        try:
-            await message.reply_text("Обновление завершено. Перезапускаю бота…")
-        finally:
-            app.stop_running()
+        await _restart_bot(app, message, "Обновление завершено. Перезапускаю бота…")
     finally:
         app.bot_data.pop("pull_in_progress", None)
+
+
+@command("restart", block=False)
+async def restart(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    message = update.message
+    if user is None or user.id != OWNER_ID or message is None:
+        return
+
+    app = context.application
+    if app.bot_data.get("pull_in_progress") or app.bot_data.get("restart_requested"):
+        await message.reply_text("Обновление или перезапуск уже выполняется.")
+        return
+
+    await _restart_bot(app, message, "Перезапускаю бота…")
+
+
+async def _restart_bot(app: Application, message: Message, reply: str):
+    app.bot_data["restart_requested"] = True
+    try:
+        await message.reply_text(reply)
+    finally:
+        app.stop_running()
