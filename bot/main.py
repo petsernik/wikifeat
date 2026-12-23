@@ -20,6 +20,7 @@ from db import init_db, close_db, has_featured_articles, update_featured_article
 from i18n import TRANSLATIONS
 from models import get_app
 from parsing.parsers import fetch_featured_titles
+from script import start_bot
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,9 @@ def main():
             with contextlib.suppress(asyncio.CancelledError):
                 await task
 
-            await delete_process_heartbeat(BOT_PROCESS_NAME)
+            # Let the replacement take over the heartbeat while the scheduled check still sees it.
+            if not app.bot_data.get("restart_requested"):
+                await delete_process_heartbeat(BOT_PROCESS_NAME)
 
             logger.info("[SHUTDOWN] heartbeat stopped")
 
@@ -204,7 +207,12 @@ def main():
     # =========================
     # RUN
     # =========================
-    app.run_polling()
+    try:
+        app.run_polling()
+    finally:
+        if app.bot_data.get("restart_requested"):
+            logger.info("[RESTART] starting updated bot")
+            start_bot(*sys.argv[1:])
 
 
 # =========================

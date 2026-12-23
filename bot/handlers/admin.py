@@ -1,10 +1,18 @@
+import asyncio
+import logging
+import os
+import subprocess
+import sys
+
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from bot.handlers.registry import command
-from constants import OWNER_ID
+from constants import DIR_PATH, OWNER_ID
 from db import reset_user_limit
 from script import main as script_main
+
+logger = logging.getLogger(__name__)
 
 
 @command("reborn")
@@ -29,3 +37,51 @@ async def release(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Release finished OK")
     except Exception as e:
         await update.message.reply_text(f"Release failed: {e}")
+
+
+@command("pull", block=False)
+async def pull(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    message = update.message
+    if user is None or user.id != OWNER_ID or message is None:
+        return
+
+    app = context.application
+    if app.bot_data.get("pull_in_progress") or app.bot_data.get("restart_requested"):
+        await message.reply_text("Обновление или перезапуск уже выполняется.")
+        return
+
+    app.bot_data["pull_in_progress"] = True
+    try:
+        await message.reply_text("Обновляю код и зависимости…")
+        for stage, args in (
+            ("git pull", ["git", "pull", "--ff-only"]),
+            ("pip install", [sys.executable, "-m", "pip", "install", "--no-input", "-r", "requirements.txt"]),
+        ):
+            try:
+                await asyncio.to_thread(
+                    subprocess.run,
+                    args,
+                    cwd=DIR_PATH,
+                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "Never"},
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    encoding="utf-8",
+                    errors="replace",
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                    timeout=300,
+                    check=True,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                logger.exception("Update failed during %s\n%s", stage, getattr(exc, "stdout", ""))
+                await message.reply_text(f"Ошибка на этапе {stage}.\n{exc}")
+                return
+
+        app.bot_data["restart_requested"] = True
+        try:
+            await message.reply_text("Обновление завершено. Перезапускаю бота…")
+        finally:
+            app.stop_running()
+    finally:
+        app.bot_data.pop("pull_in_progress", None)

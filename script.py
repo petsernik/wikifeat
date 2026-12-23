@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from telegram.ext import Application
 
-from constants import BOT_PROCESS_NAME, ENSURE_BOT_RUNNING
+from constants import BOT_PROCESS_NAME, DIR_PATH, ENSURE_BOT_RUNNING
 from db import get_process_heartbeat, delete_process_heartbeat
 from i18n import TRANSLATIONS, TKey
 from models import Config
@@ -60,7 +60,7 @@ async def main(app: Application):
     await run(ctx, cfg_text)
 
 
-def start_bot():
+def start_bot(*args: str):
     creation_flags = 0
 
     if os.name == "nt":
@@ -74,7 +74,9 @@ def start_bot():
             sys.executable,
             "-m",
             "bot.main",
+            *args,
         ],
+        cwd=DIR_PATH,
         creationflags=creation_flags,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,

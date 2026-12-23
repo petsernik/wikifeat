@@ -19,10 +19,10 @@ _LOADED = False
 # =========================
 # DECORATORS
 # =========================
-def command(name: str):
+def command(name: str, *, block: bool = True):
     def decorator(func):
         _COMMAND_HANDLERS.append(
-            CommandHandler(name, func)
+            CommandHandler(name, func, block=block)
         )
         return func
 
