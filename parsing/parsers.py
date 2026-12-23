@@ -2,7 +2,7 @@ from typing import Optional, Callable
 
 from bs4 import BeautifulSoup, Tag
 
-from constants import USER_AGENT
+from constants import USER_AGENT, TELEGRAM_PROXY
 from parsing.filter import get_skip_prefixes
 from models import Article, ParseResult
 from utils import get_quote_url_by_tag, get_paragraphs, filter_soup, split_url, quote_url, clean_soup
@@ -353,7 +353,7 @@ async def fetch_html(url: str) -> str:
     headers = {"User-Agent": USER_AGENT}
 
     async with aiohttp.ClientSession(headers=headers) as session:
-        async with session.get(url) as resp:
+        async with session.get(url, proxy=TELEGRAM_PROXY or None) as resp:
             resp.raise_for_status()
             return await resp.text()
 

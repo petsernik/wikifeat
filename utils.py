@@ -16,7 +16,7 @@ from bs4 import Tag, BeautifulSoup
 from bs4.element import PageElement, NavigableString
 from requests import Response
 
-from constants import USER_AGENT, FONT_PATH
+from constants import USER_AGENT, FONT_PATH, TELEGRAM_PROXY
 from i18n import TRANSLATIONS
 from models import ArticleContext, ParagraphResult
 
@@ -24,7 +24,12 @@ from models import ArticleContext, ParagraphResult
 # Добавляем хэдер, чтобы соблюсти Wikimedia Foundation User-Agent Policy
 def get_request(url: str) -> Response:
     headers = {'User-Agent': USER_AGENT}
-    return requests.get(url, headers=headers, allow_redirects=True)
+    return requests.get(
+        url,
+        headers=headers,
+        allow_redirects=True,
+        proxies={'http': TELEGRAM_PROXY, 'https': TELEGRAM_PROXY} if TELEGRAM_PROXY else None,
+    )
 
 
 def unquote_url(url: str) -> str:
