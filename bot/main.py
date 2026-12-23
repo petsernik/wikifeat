@@ -1,11 +1,12 @@
+import argparse
 import asyncio
 import contextlib
 import logging
-import sys
 import time
 from datetime import datetime
 
 import psutil
+from telegram.error import TelegramError
 from telegram.ext import (
     Application,
     MessageHandler,
@@ -18,7 +19,7 @@ from constants import DB_NAME, DB_TEST_NAME, WATCHDOG_SLEEP_TIME, DEAD_TIMEOUT, 
 from db import init_db, close_db, has_featured_articles, update_featured_articles_in_db, update_process_heartbeat, \
     delete_process_heartbeat
 from i18n import TRANSLATIONS
-from models import get_app
+from models import LimitedHTTPStuckError, get_app
 from parsing.parsers import fetch_featured_titles
 from script import start_bot
 
@@ -113,18 +114,40 @@ def register_handlers(app):
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
 
 
+class BotApplication(Application):
+    async def start(self) -> None:
+        await super().start()
+        notice = self.bot_data.pop("restart_notice", None)
+        if notice is not None:
+            self.create_task(self._send_restart_notice(*notice))
+
+    async def _send_restart_notice(self, chat_id: int, thread_id: int) -> None:
+        try:
+            await self.bot.send_message(
+                chat_id=chat_id,
+                message_thread_id=thread_id or None,
+                text="Бот успешно перезапущен.",
+            )
+        except (TelegramError, LimitedHTTPStuckError):
+            logger.exception("[RESTART] could not send confirmation")
+
+
 # =========================
 # MAIN
 # =========================
 def main():
-    is_test = "--test" in sys.argv
-
-    app = get_app(is_test)
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--test", action="store_true")
+    parser.add_argument("--restart-notice", nargs=2, type=int, metavar=("CHAT_ID", "THREAD_ID"))
+    args, extra_args = parser.parse_known_args()
+    app = get_app(args.test, application_class=BotApplication)
+    if args.restart_notice is not None:
+        app.bot_data["restart_notice"] = args.restart_notice
 
     async def post_init(_: Application):
         logger.info("[INIT] starting application initialization")
 
-        await init_db(DB_TEST_NAME if is_test else DB_NAME)
+        await init_db(DB_TEST_NAME if args.test else DB_NAME)
         logger.info("[INIT] database initialized")
 
         heartbeat_task = asyncio.create_task(heartbeat())
@@ -210,9 +233,15 @@ def main():
     try:
         app.run_polling()
     finally:
-        if app.bot_data.get("restart_requested"):
-            logger.info("[RESTART] starting updated bot")
-            start_bot(*sys.argv[1:])
+        restart_target = app.bot_data.get("restart_requested")
+        if restart_target is not None:
+            logger.info("[RESTART] starting replacement bot")
+            chat_id, thread_id = restart_target
+            start_bot(
+                *(["--test"] if args.test else []),
+                "--restart-notice", str(chat_id), str(thread_id),
+                *extra_args,
+            )
 
 
 # =========================

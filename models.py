@@ -387,7 +387,7 @@ class LimitedHTTPXRequest(HTTPXRequest):
             raise LimitedHTTPStuckError(last_exc)
 
 
-def get_app(is_test: bool = False) -> Application:
+def get_app(is_test: bool = False, *, application_class: type[Application] = Application) -> Application:
     token = (
         TELEGRAM_BOT_TEST_TOKEN
         if is_test
@@ -416,6 +416,7 @@ def get_app(is_test: bool = False) -> Application:
 
     app = (
         Application.builder()
+        .application_class(application_class)
         .token(token)
         .arbitrary_callback_data(True)
         .request(request)

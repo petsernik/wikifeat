@@ -99,7 +99,7 @@ async def restart(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def _restart_bot(app: Application, message: Message, reply: str):
-    app.bot_data["restart_requested"] = True
+    app.bot_data["restart_requested"] = (message.chat_id, message.message_thread_id or 0)
     try:
         await message.reply_text(reply)
     finally:
