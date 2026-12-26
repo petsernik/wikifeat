@@ -2,6 +2,7 @@ from typing import Dict
 
 STATE_NONE = "none"
 STATE_GET = "get"
+STATE_RENDERTEXT = "rendertext"
 STATE_UPDATE = "update"
 
 user_state: Dict[int, str] = {}

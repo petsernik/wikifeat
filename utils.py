@@ -456,8 +456,8 @@ def visible_length(html_text: str) -> int:
     return len(text)
 
 
-def get_img_buf_by_text(text: str):
-    img = draw_centered_text(text)
+def get_img_buf_by_text(text: str, *, require_fit: bool = False):
+    img = draw_centered_text(text, require_fit=require_fit)
     if not img:
         return None
 
@@ -476,8 +476,19 @@ def draw_centered_text(
         start_font: int = 120,
         min_font: int = 20,
         line_spacing: int = 10,
+        *,
+        require_fit: bool = False,
 ) -> Optional[Image.Image]:
     words = text.split()
+    if not words:
+        return None
+
+    max_text_width = max_side - 2 * margin
+    if require_fit:
+        smallest_font = ImageFont.truetype(font_path, min_font)
+        left, _, right, _ = smallest_font.getbbox(max(words, key=len))
+        if right - left > max_text_width:
+            return None
 
     def wrap(font, max_w):
         draw = ImageDraw.Draw(Image.new("RGB", (1, 1)))
@@ -503,8 +514,7 @@ def draw_centered_text(
     for font_size in range(start_font, min_font - 1, -2):
         font = ImageFont.truetype(font_path, font_size)
 
-        max_w_guess = max_side - 2 * margin
-        lines, _ = wrap(font, max_w_guess)
+        lines, _ = wrap(font, max_text_width)
 
         draw = ImageDraw.Draw(Image.new("RGB", (1, 1)))
 
@@ -516,6 +526,8 @@ def draw_centered_text(
         )
         text_h = len(lines) * line_h + (len(lines) - 1) * line_spacing
 
+        if require_fit and (text_w + 2 * margin > max_side or text_h + 2 * margin > max_side):
+            continue
         w = int(min(text_w + 2 * margin, max_side))
         h = int(min(text_h + 2 * margin, max_side))
 

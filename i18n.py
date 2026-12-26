@@ -1,7 +1,7 @@
 import re
 from enum import Enum
 
-from constants import CMD_LANG, CMD_STATUS, CMD_RANDOM, CMD_LIMIT, CMD_ABOUT, CMD_GET, CMD_CANCEL
+from constants import CMD_LANG, CMD_STATUS, CMD_RANDOM, CMD_LIMIT, CMD_ABOUT, CMD_GET, CMD_CANCEL, CMD_RENDERTEXT
 
 
 class TKey(str, Enum):
@@ -43,6 +43,8 @@ class TKey(str, Enum):
     AVAILABLE_LANGS = 'available_langs'
     GET_PROMPT = 'download_prompt'
     GET_ERROR = 'download_error'
+    RENDERTEXT_PROMPT = 'rendertext_prompt'
+    RENDERTEXT_TOO_LONG = 'rendertext_too_long'
     CANCEL_OK = 'cancel_ok'
     DISAMBIG_END = 'disambig_end'
 
@@ -325,17 +327,23 @@ ADDITIONAL_TRANSLATIONS = {
 for lang, data in ADDITIONAL_TRANSLATIONS.items():
     TRANSLATIONS.setdefault(lang, {}).update(data)
 
+RU_USER_COMMANDS = (
+    f"/{CMD_STATUS} — проверить статус\n"
+    f"/{CMD_RANDOM} — получить случайную избранную статью\n"
+    f"/{CMD_GET} — получить статью по ссылке или заголовку\n"
+    f"/{CMD_RENDERTEXT} — получить картинку с текстом\n"
+    f"/{CMD_CANCEL} — отменить действие\n"
+    f"/{CMD_LIMIT} — посмотреть оставшийся дневной лимит (обновляется ежедневно в 00:00 по UTC времени)\n"
+    f"/{CMD_LANG} — выбрать язык (choose language)\n"
+    f"/{CMD_ABOUT} — о боте"
+)
+
+
 BOT_TRANSLATIONS = {
     'ru': {
         TKey.ABOUT: (
             f"Доступные команды:\n"
-            f"/{CMD_STATUS} — проверить статус\n"
-            f"/{CMD_RANDOM} — получить случайную избранную статью\n"
-            f"/{CMD_GET} — получить статью по ссылке или заголовку\n"
-            f"/{CMD_CANCEL} — отменить действие\n"
-            f"/{CMD_LIMIT} — посмотреть оставшийся дневной лимит (обновляется ежедневно в 00:00 по UTC времени)\n"
-            f"/{CMD_LANG} — выбрать язык (choose language)\n"
-            f"/{CMD_ABOUT} — о боте\n"
+            f"{RU_USER_COMMANDS}\n"
             f"Также можно просто отправлять текст, тогда бот пришлёт в ответ статью (то же поведение будет и после вызова /{CMD_GET}), отправлять можно название статьи или же саму ссылку на статью"
         ),
         TKey.SPAM_BLOCK: 'Слишком частые запросы.',
@@ -347,6 +355,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Доступные языки: {values}',
         TKey.GET_PROMPT: 'Отправьте точное название статьи (регистр важен) или ссылку на неё.',
         TKey.GET_ERROR: 'Не удалось найти или получить статью.',
+        TKey.RENDERTEXT_PROMPT: 'Отправьте фразу для картинки.',
+        TKey.RENDERTEXT_TOO_LONG: 'Фраза не помещается на картинке. Отправьте текст покороче.',
         TKey.CANCEL_OK: 'Действие отменено.',
         TKey.DISAMBIG_END: 'Больше вариантов нет.',
     },
@@ -357,6 +367,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — check status\n"
             f"/{CMD_RANDOM} — get random featured article\n"
             f"/{CMD_GET} — get article by link or title\n"
+            f"/{CMD_RENDERTEXT} — turn text into an image\n"
             f"/{CMD_CANCEL} — cancel action\n"
             f"/{CMD_LIMIT} — check remaining daily limit (resets daily at 00:00 UTC)\n"
             f"/{CMD_LANG} — choose language\n"
@@ -372,6 +383,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Available languages: {values}',
         TKey.GET_PROMPT: 'Send exact article title (case-sensitive) or a link.',
         TKey.GET_ERROR: 'Failed to find or get the article.',
+        TKey.RENDERTEXT_PROMPT: 'Send the text you want on the image.',
+        TKey.RENDERTEXT_TOO_LONG: 'The text does not fit. Send a shorter phrase.',
         TKey.CANCEL_OK: 'Action cancelled.',
         TKey.DISAMBIG_END: 'No more options.',
     },
@@ -382,6 +395,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — Status prüfen\n"
             f"/{CMD_RANDOM} — zufälligen hervorgehobenen Artikel erhalten\n"
             f"/{CMD_GET} — Artikel per Link oder Titel erhalten\n"
+            f"/{CMD_RENDERTEXT} — Text als Bild erstellen\n"
             f"/{CMD_CANCEL} — abbrechen\n"
             f"/{CMD_LIMIT} — verbleibendes Tageslimit prüfen (wird täglich um 00:00 UTC zurückgesetzt)\n"
             f"/{CMD_LANG} — Sprache wählen (choose language)\n"
@@ -397,6 +411,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Verfügbare Sprachen: {values}',
         TKey.GET_PROMPT: 'Exakten Artikelnamen (Groß-/Kleinschreibung beachten) oder Link senden.',
         TKey.GET_ERROR: 'Artikel konnte nicht gefunden oder erhalten werden.',
+        TKey.RENDERTEXT_PROMPT: 'Sende den Text, der auf dem Bild stehen soll.',
+        TKey.RENDERTEXT_TOO_LONG: 'Der Text passt nicht ins Bild. Sende einen kürzeren Text.',
         TKey.CANCEL_OK: 'Aktion abgebrochen.',
         TKey.DISAMBIG_END: 'Keine weiteren Optionen.',
     },
@@ -407,6 +423,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — vérifier le statut\n"
             f"/{CMD_RANDOM} — article en vedette aléatoire\n"
             f"/{CMD_GET} — obtenir un article par lien ou titre\n"
+            f"/{CMD_RENDERTEXT} — créer une image avec du texte\n"
             f"/{CMD_CANCEL} — annuler\n"
             f"/{CMD_LIMIT} — limite quotidienne restante (réinitialisée chaque jour à 00:00 UTC)\n"
             f"/{CMD_LANG} — choisir la langue (choose language)\n"
@@ -422,6 +439,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Langues disponibles: {values}',
         TKey.GET_PROMPT: 'Envoyez le titre exact de l’article ou un lien.',
         TKey.GET_ERROR: 'Impossible de trouver ou d’obtenir l’article.',
+        TKey.RENDERTEXT_PROMPT: 'Envoyez le texte à afficher sur l’image.',
+        TKey.RENDERTEXT_TOO_LONG: 'Le texte ne tient pas sur l’image. Envoyez une phrase plus courte.',
         TKey.CANCEL_OK: 'Action annulée.',
         TKey.DISAMBIG_END: 'Plus d\'options disponibles.',
     },
@@ -432,6 +451,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — comprobar estado\n"
             f"/{CMD_RANDOM} — artículo destacado aleatorio\n"
             f"/{CMD_GET} — obtener artículo por enlace o título\n"
+            f"/{CMD_RENDERTEXT} — convertir texto en una imagen\n"
             f"/{CMD_CANCEL} — cancelar\n"
             f"/{CMD_LIMIT} — límite diario restante (se reinicia cada día a las 00:00 UTC)\n"
             f"/{CMD_LANG} — elegir idioma (choose language)\n"
@@ -447,6 +467,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Idiomas disponibles: {values}',
         TKey.GET_PROMPT: 'Envía el título exacto del artículo o un enlace.',
         TKey.GET_ERROR: 'No se pudo encontrar u obtener el artículo.',
+        TKey.RENDERTEXT_PROMPT: 'Envía el texto que quieres mostrar en la imagen.',
+        TKey.RENDERTEXT_TOO_LONG: 'El texto no cabe en la imagen. Envía una frase más corta.',
         TKey.CANCEL_OK: 'Acción cancelada.',
         TKey.DISAMBIG_END: 'No hay más opciones.',
     },
@@ -457,6 +479,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — controlla stato\n"
             f"/{CMD_RANDOM} — articolo in evidenza casuale\n"
             f"/{CMD_GET} — ottenere articolo tramite link o titolo\n"
+            f"/{CMD_RENDERTEXT} — creare un’immagine con del testo\n"
             f"/{CMD_CANCEL} — annulla\n"
             f"/{CMD_LIMIT} — limite giornaliero rimanente (si resetta ogni giorno alle 00:00 UTC)\n"
             f"/{CMD_LANG} — scegli lingua (choose language)\n"
@@ -472,6 +495,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Lingue disponibili: {values}',
         TKey.GET_PROMPT: 'Invia il titolo esatto dell’articolo o un link.',
         TKey.GET_ERROR: 'Impossibile trovare o ottenere l’articolo.',
+        TKey.RENDERTEXT_PROMPT: 'Invia il testo da mostrare nell’immagine.',
+        TKey.RENDERTEXT_TOO_LONG: 'Il testo non entra nell’immagine. Invia una frase più breve.',
         TKey.CANCEL_OK: 'Azione annullata.',
         TKey.DISAMBIG_END: 'Nessuna altra opzione.',
     },
@@ -482,6 +507,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — verificar status\n"
             f"/{CMD_RANDOM} — artigo em destaque aleatório\n"
             f"/{CMD_GET} — obter artigo por link ou título\n"
+            f"/{CMD_RENDERTEXT} — transformar texto em imagem\n"
             f"/{CMD_CANCEL} — cancelar\n"
             f"/{CMD_LIMIT} — limite diário restante (reinicia todos os dias às 00:00 UTC)\n"
             f"/{CMD_LANG} — escolher idioma (choose language)\n"
@@ -497,6 +523,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Idiomas disponíveis: {values}',
         TKey.GET_PROMPT: 'Envie o título exato do artigo ou um link.',
         TKey.GET_ERROR: 'Não foi possível encontrar ou obter o artigo.',
+        TKey.RENDERTEXT_PROMPT: 'Envie o texto que você quer exibir na imagem.',
+        TKey.RENDERTEXT_TOO_LONG: 'O texto não cabe na imagem. Envie uma frase mais curta.',
         TKey.CANCEL_OK: 'Ação cancelada.',
         TKey.DISAMBIG_END: 'Sem mais opções.',
     },
@@ -507,6 +535,7 @@ BOT_TRANSLATIONS = {
             f"/{CMD_STATUS} — sprawdź status\n"
             f"/{CMD_RANDOM} — losowy wyróżniony artykuł\n"
             f"/{CMD_GET} — pobierz artykuł po linku lub tytule\n"
+            f"/{CMD_RENDERTEXT} — utwórz obraz z tekstem\n"
             f"/{CMD_CANCEL} — anuluj\n"
             f"/{CMD_LIMIT} — dzienny limit (odnawia się codziennie o 00:00 UTC)\n"
             f"/{CMD_LANG} — wybierz język (choose language)\n"
@@ -522,6 +551,8 @@ BOT_TRANSLATIONS = {
         TKey.AVAILABLE_LANGS: 'Dostępne języki: {values}',
         TKey.GET_PROMPT: 'Wyślij dokładny tytuł artykułu lub link.',
         TKey.GET_ERROR: 'Nie udało się znaleźć lub uzyskać artykułu.',
+        TKey.RENDERTEXT_PROMPT: 'Wyślij tekst, który ma się pojawić na obrazie.',
+        TKey.RENDERTEXT_TOO_LONG: 'Tekst nie mieści się na obrazie. Wyślij krótszą frazę.',
         TKey.CANCEL_OK: 'Anulowano.',
         TKey.DISAMBIG_END: 'Brak kolejnych opcji.',
     },

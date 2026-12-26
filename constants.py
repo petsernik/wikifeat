@@ -46,6 +46,7 @@ SPAM_INTERVAL = 0.1
 CMD_STATUS = 'status'
 CMD_RANDOM = 'random'
 CMD_GET = 'get'
+CMD_RENDERTEXT = 'rendertext'
 CMD_CANCEL = 'cancel'
 CMD_LIMIT = 'limit'
 CMD_LANG = 'lang'

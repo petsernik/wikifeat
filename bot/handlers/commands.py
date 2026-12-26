@@ -11,6 +11,7 @@ from bot.keyboards.lang import get_lang_keyboard
 from bot.services.article import handle_article
 from bot.state.user_state import (
     STATE_GET,
+    STATE_RENDERTEXT,
     STATE_UPDATE,
     set_state,
     clear_state,
@@ -23,6 +24,7 @@ from constants import (
     CMD_LANG,
     CMD_RANDOM,
     CMD_GET,
+    CMD_RENDERTEXT,
     CMD_CANCEL,
     CMD_UPDATE,
 )
@@ -173,6 +175,14 @@ async def get_cmd(update: Update, _: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         translate(lang_val, TKey.GET_PROMPT)
     )
+
+
+@command(CMD_RENDERTEXT)
+async def rendertext(update: Update, _: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    lang = await get_user_lang(user.id, user.language_code)
+    set_state(user.id, STATE_RENDERTEXT)
+    await update.message.reply_text(translate(lang, TKey.RENDERTEXT_PROMPT))
 
 
 @command(CMD_UPDATE)

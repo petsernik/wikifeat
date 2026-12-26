@@ -8,11 +8,33 @@ from telegram import Message, Update
 from telegram.ext import Application, ContextTypes
 
 from bot.handlers.registry import command
-from constants import DIR_PATH, OWNER_ID
+from constants import CMD_UPDATE, DIR_PATH, OWNER_ID
 from db import reset_user_limit
+from i18n import RU_USER_COMMANDS
 from script import main as script_main
 
 logger = logging.getLogger(__name__)
+
+
+@command("admin")
+async def admin(update: Update, _: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    message = update.message
+    if user is None or user.id != OWNER_ID or message is None:
+        return
+
+    await message.reply_text(
+        "Админские команды\n"
+        "/admin — показать список команд\n"
+        "/reborn — сбросить дневной лимит владельца\n"
+        "/release — запустить публикацию избранной статьи в каналах бота\n"
+        "/pull — обновить код и зависимости, затем перезапустить бота\n"
+        "/restart — перезапустить бота\n\n"
+        "Пользовательские команды\n"
+        "/start — открыть справку бота\n"
+        f"{RU_USER_COMMANDS}\n"
+        f"/{CMD_UPDATE} — заново загрузить статью из Википедии"
+    )
 
 
 @command("reborn")
